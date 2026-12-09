@@ -291,6 +291,9 @@
     will-change:opacity;
   }
   .cframe.prev{ opacity:1; z-index:0; transition:none; }
+  /* l'image apparaît en fondu une fois chargée, jamais ligne par ligne */
+  .cframe img{ opacity:0; transition:opacity .45s ease; }
+  .cframe img.ld{ opacity:1; }
   @media (prefers-reduced-motion: reduce){ .cframe{ transition-duration:0.01s; } }
   .cframe.current{
     opacity:1;
@@ -2322,6 +2325,19 @@ async function initStorage(){
   } catch(e){ console.warn('Storage init', e); }
 }
 
+// Charge une photo du carrousel restée en attente
+function wakeFrame(f){
+  const im = f && f.querySelector('img');
+  if (im && !im.getAttribute('src') && im.dataset.src){ im.src = im.dataset.src; }
+}
+// Préchargement discret de la 1re photo de chaque série, pour un changement de série immédiat
+window.addEventListener('load', () => setTimeout(async () => {
+  try{
+    const lists = await Promise.all(SERIES.map(loadPhotos));
+    lists.forEach(l => { if (l[0]){ const p = new Image(); if ('fetchPriority' in p) p.fetchPriority = 'low'; p.src = l[0].src; } });
+  } catch(e){}
+}, 2500));
+
 async function loadPhotos(seriesName){
   if (!_db) return [];
   try{
@@ -2655,7 +2671,11 @@ function renderCarousel(seriesName, photos){
       frame.className = 'cframe';
       if (i === index) frame.classList.add('current');
       const img = document.createElement('img');
-      img.src = photo.src;
+      // Chargement progressif : seules la photo affichée et ses voisines se chargent tout de suite
+      const _n = photos.length, _near = (i === index || i === (index + 1) % _n || i === (index - 1 + _n) % _n);
+      img.addEventListener('load', () => img.classList.add('ld'));
+      if ('fetchPriority' in img) img.fetchPriority = (i === index) ? 'high' : 'low';
+      if (_near) img.src = photo.src; else img.dataset.src = photo.src;
       img.alt = seriesName + ' ' + (i + 1);
       img.draggable = false;
       img.decoding = 'async';
@@ -2714,6 +2734,7 @@ function renderCarousel(seriesName, photos){
     const frames = carousel.querySelectorAll('.cframe');
     if (frames.length !== photos.length){ index = n; draw(); return; }
     const from = frames[index], to = frames[n];
+    [n, n + 1, n - 1].forEach(j => wakeFrame(frames[(j + photos.length) % photos.length]));
     index = n;
     const token = ++goToken;
     const img = to.querySelector('img');
@@ -2829,6 +2850,7 @@ function renderCarousel(seriesName, photos){
       if(el) el.textContent = (index + 1) + ' / ' + photos.length;
       const sc = document.getElementById('sfCount'); if (sc) sc.textContent = fmtCount(index + 1, photos.length);
       // Précharger voisins
+      { const _fr = carousel.querySelectorAll('.cframe'); [index, index + 1, index - 1].forEach(j => wakeFrame(_fr[(j + photos.length) % photos.length])); }
       [index + 1, index - 1].forEach(j => {
         const k = (j + photos.length) % photos.length;
         if (photos[k] && k !== index){ const pre = new Image(); pre.src = photos[k].src; }
