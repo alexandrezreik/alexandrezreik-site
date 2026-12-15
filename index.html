@@ -2060,6 +2060,13 @@
     #menuToggle span{ width:20px !important; height:1px !important; background:#111 !important; transform-origin:center; }
     body.m-menu #menuToggle span:nth-child(1){ transform:translateY(3.5px) rotate(45deg) !important; }
     body.m-menu #menuToggle span:nth-child(2){ transform:translateY(-3.5px) rotate(-45deg) !important; opacity:1 !important; }
+    /* téléphone : le mot MENU remplace l'icône (15/12) */
+    #menuToggle{ left:10px !important; width:auto !important; min-width:64px; padding:0 8px !important; }
+    #menuToggle span{ display:none !important; }
+    #menuToggle::after{ content:'Menu'; font-family:var(--ff); font-weight:500; font-size:0.86rem; letter-spacing:0.16em;
+      text-transform:uppercase; color:#111; line-height:1; }
+    body.m-menu #menuToggle::after{ content:'Close'; }
+    #mBrand{ left:84px !important; right:84px !important; }
     #splash:not(.hidden) ~ #menuToggle, #splash:not(.hidden) ~ #mHeader, #splash:not(.hidden) ~ #mBrand,
     #splash:not(.hidden) ~ #sideFooter{ display:none !important; }
 
