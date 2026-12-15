@@ -2095,6 +2095,17 @@
     /* Série : titre, photo, barre de navigation en bas */
     .carousel-header{ display:block !important; padding:14px 20px 0 !important; text-align:center; }
     .carousel-header-title{ font-family:var(--ff); font-size:0.68rem; letter-spacing:0.16em; text-transform:uppercase; color:#8a8a8a; }
+    /* téléphone : bande des séries qu'on fait glisser (15/12) */
+    .carousel-header.has-strip{ padding:10px 0 0 !important; }
+    .m-strip{ display:flex; gap:22px; overflow-x:auto; overflow-y:hidden; white-space:nowrap; padding:4px 20px 6px;
+      scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-padding-inline:20px;
+      -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent 100%);
+              mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent 100%); }
+    .m-strip::-webkit-scrollbar{ display:none; }
+    .m-strip button{ flex:none; background:none; border:none; padding:6px 0; margin:0; cursor:pointer;
+      font-family:var(--ff); font-size:0.68rem; font-weight:400; letter-spacing:0.16em; text-transform:uppercase; color:#a5a5a5;
+      -webkit-tap-highlight-color:transparent; }
+    .m-strip button.on{ color:#111; font-weight:500; }
     .carousel{ height:calc(100vh - var(--mh) - var(--mb) - 31px) !important; height:calc(100svh - var(--mh) - var(--mb) - 31px) !important; min-height:0 !important; }
     .cframe{ padding:10px 0 calc(var(--mh) * 0.6) !important; align-items:center !important; }
     .cframe img{ width:100% !important; height:auto !important; max-height:100% !important; object-fit:contain !important; }
@@ -2646,6 +2657,20 @@ async function selectView(key){
     contentEl.innerHTML = '<div class="carousel-header"><span class="carousel-header-title" id="carouselHeaderTitle"></span></div><div class="carousel" id="carousel"><div class="carousel-bar"><div class="reorder-group"><button class="reorder-btn" id="reorderLeft" title="Déplacer vers la gauche">‹</button><span class="carousel-count" id="carouselCount"></span><button class="reorder-btn" id="reorderRight" title="Déplacer vers la droite">›</button></div><button class="add-btn" id="carouselAddBtn">+ Ajouter une photo</button></div></div>';
     const headerTitle = document.getElementById('carouselHeaderTitle');
     if(headerTitle) headerTitle.textContent = seriesTitle(key);
+    if (headerTitle && window.matchMedia('(max-width:700px)').matches){
+      // téléphone : toutes les séries visibles en haut, on les fait glisser au doigt
+      const hd = headerTitle.parentElement; hd.classList.add('has-strip');
+      const strip = document.createElement('div'); strip.className = 'm-strip';
+      SERIES.forEach(k => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = seriesTitle(k);
+        if (k === key) b.className = 'on';
+        b.addEventListener('click', () => { if (k !== currentKey) selectView(k); });
+        strip.appendChild(b);
+      });
+      hd.replaceChildren(strip);
+      const on = strip.querySelector('.on');
+      if (on) requestAnimationFrame(() => { strip.scrollLeft = Math.max(0, on.offsetLeft - strip.firstChild.offsetLeft); });
+    }
     const photos = await loadPhotos(key);
     if (currentKey !== key) return;
     renderCarousel(key, photos);
